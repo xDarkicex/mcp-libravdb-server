@@ -1,6 +1,6 @@
 module github.com/xDarkicex/mcp-libravdb-server
 
-go 1.25.7
+go 1.26.11
 
 require (
 	github.com/google/uuid v1.6.0
@@ -9,11 +9,11 @@ require (
 	github.com/spf13/pflag v1.0.10
 	github.com/spf13/viper v1.21.0
 	github.com/stretchr/testify v1.11.1
-	github.com/xDarkicex/libravdb-contracts v0.0.0-00010101000000-000000000000
-	github.com/xDarkicex/nanite v0.0.0
-	github.com/xDarkicex/nanite/sse v0.0.0-20260626092214-3c5c4894bf73
-	github.com/xDarkicex/pidpeek v0.1.5
-	google.golang.org/grpc v1.71.0
+	github.com/xDarkicex/nanite v0.5.7
+	github.com/xDarkicex/nanite/sse v0.0.4
+	github.com/xDarkicex/pidpeek v0.2.1
+	google.golang.org/grpc v1.83.2
+	google.golang.org/protobuf v1.36.11
 )
 
 require (
@@ -32,21 +32,13 @@ require (
 	github.com/spf13/afero v1.15.0 // indirect
 	github.com/spf13/cast v1.10.0 // indirect
 	github.com/subosito/gotenv v1.6.0 // indirect
-	github.com/xDarkicex/memory v1.0.37 // indirect
+	github.com/xDarkicex/memory v1.2.9 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	go.yaml.in/yaml/v3 v3.0.4 // indirect
-	golang.org/x/net v0.55.0 // indirect
-	golang.org/x/oauth2 v0.35.0 // indirect
-	golang.org/x/sys v0.45.0 // indirect
-	golang.org/x/text v0.37.0 // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20250115164207-1a7da9e5054f // indirect
-	google.golang.org/protobuf v1.36.11 // indirect
+	golang.org/x/net v0.60.0 // indirect
+	golang.org/x/oauth2 v0.36.0 // indirect
+	golang.org/x/sys v0.48.0 // indirect
+	golang.org/x/text v0.42.0 // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20260526163538-3dc84a4a5aaa // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
-)
-
-replace (
-	github.com/xDarkicex/libravdb-contracts => ../libravdb-contracts
-	github.com/xDarkicex/nanite => ../nanite
-	github.com/xDarkicex/nanite/quic => ../nanite/quic
-	github.com/xDarkicex/nanite/sse => ../nanite/sse
 )

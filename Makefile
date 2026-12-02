@@ -9,7 +9,7 @@ INSTALL_PREFIX ?= /usr/local/bin
 COVERAGE_MIN   ?= 70
 CC_MAX         ?= 8
 
-.PHONY: all verify lint test test-race coverage build build-linux run run-http run-stdio clean install-systemd install-launchd
+.PHONY: all verify lint test test-race coverage build build-linux build-windows run run-http run-stdio clean install-systemd install-launchd
 
 all: verify build
 
@@ -33,6 +33,9 @@ build:
 
 build-linux:
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="$(LDFLAGS)" -o $(BIN)-linux $(MAIN)
+
+build-windows:
+	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="$(LDFLAGS)" -o $(BIN)-windows-amd64.exe $(MAIN)
 
 run: run-stdio
 

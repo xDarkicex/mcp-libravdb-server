@@ -16,7 +16,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 
-	ipcv1 "github.com/xDarkicex/libravdb-contracts/libravdb/ipc/v1"
+	ipcv1 "github.com/xDarkicex/mcp-libravdb-server/internal/ipcv1"
 )
 
 // ClientConn wraps a gRPC connection and client.
@@ -49,17 +49,19 @@ func Dial(addr string, tlsEnabled bool, timeout time.Duration, tenantKey string,
 	}
 	opts = append(opts, grpc.WithTransportCredentials(insecure.NewCredentials()))
 
-	// Auth interceptor (optional, only when secret is configured)
+	// Collect interceptors (must use WithChainUnaryInterceptor — separate
+	// WithUnaryInterceptor calls overwrite each other)
+	var interceptors []grpc.UnaryClientInterceptor
+
 	secret := resolveAuthSecret()
 	if secret != "" {
-		opts = append(opts, grpc.WithUnaryInterceptor(hmacAuthInterceptor(secret)))
+		interceptors = append(interceptors, hmacAuthInterceptor(secret))
 	}
 
-	// Tenant key interceptor (always present)
-	opts = append(opts, grpc.WithUnaryInterceptor(tenantKeyInterceptor(tenantKey)))
+	interceptors = append(interceptors, tenantKeyInterceptor(tenantKey))
+	interceptors = append(interceptors, RetryInterceptor(3, 500*time.Millisecond))
 
-	// Retry interceptor: 3 attempts, 500ms base jittered backoff on transient errors
-	opts = append(opts, grpc.WithUnaryInterceptor(RetryInterceptor(3, 500*time.Millisecond)))
+	opts = append(opts, grpc.WithChainUnaryInterceptor(interceptors...))
 
 	conn, err := grpc.NewClient("passthrough:///"+target, opts...)
 	if err != nil {
@@ -84,8 +86,7 @@ func resolveAuthSecret() string {
 }
 
 func parseAddr(addr string) (string, func(context.Context, string) (net.Conn, error)) {
-	if strings.HasPrefix(addr, "unix://") {
-		path := strings.TrimPrefix(addr, "unix://")
+	if path, ok := stripUnixPrefix(addr); ok {
 		if strings.HasPrefix(path, "~") {
 			if home, err := os.UserHomeDir(); err == nil {
 				path = filepath.Join(home, path[1:])
@@ -97,10 +98,31 @@ func parseAddr(addr string) (string, func(context.Context, string) (net.Conn, er
 		}
 	}
 
-	return addr, func(ctx context.Context, target string) (net.Conn, error) {
+	target := stripTCPPrefix(addr)
+	return target, func(ctx context.Context, target string) (net.Conn, error) {
 		var d net.Dialer
 		return d.DialContext(ctx, "tcp", target)
 	}
+}
+
+func stripUnixPrefix(addr string) (string, bool) {
+	if strings.HasPrefix(addr, "unix://") {
+		return strings.TrimPrefix(addr, "unix://"), true
+	}
+	if strings.HasPrefix(addr, "unix:") {
+		return strings.TrimPrefix(addr, "unix:"), true
+	}
+	return "", false
+}
+
+func stripTCPPrefix(addr string) string {
+	if strings.HasPrefix(addr, "tcp://") {
+		return strings.TrimPrefix(addr, "tcp://")
+	}
+	if strings.HasPrefix(addr, "tcp:") {
+		return strings.TrimPrefix(addr, "tcp:")
+	}
+	return addr
 }
 
 func hmacAuthInterceptor(secret string) grpc.UnaryClientInterceptor {

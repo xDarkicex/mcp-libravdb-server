@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	ipcv1 "github.com/xDarkicex/libravdb-contracts/libravdb/ipc/v1"
+	ipcv1 "github.com/xDarkicex/mcp-libravdb-server/internal/ipcv1"
 )
 
 // Deps holds dependencies injected into tool handlers.

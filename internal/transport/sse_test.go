@@ -49,4 +49,3 @@ func TestSSEWriter_ImplementsFlusher(t *testing.T) {
 	w := NewSSEWriter(nil)
 	var _ http.Flusher = w
 }
-

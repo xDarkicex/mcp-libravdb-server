@@ -33,6 +33,9 @@ func RetryInterceptor(maxRetries int, baseDelay time.Duration) grpc.UnaryClientI
 }
 
 func sleepJittered(ctx context.Context, base time.Duration, attempt int) error {
+	if base <= 0 {
+		return nil
+	}
 	jitter := time.Duration(rand.Int64N(int64(base)))
 	delay := base*time.Duration(1<<(attempt-1)) + jitter
 	select {

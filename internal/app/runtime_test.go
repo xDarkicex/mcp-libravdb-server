@@ -14,7 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"google.golang.org/grpc"
 
-	ipcv1 "github.com/xDarkicex/libravdb-contracts/libravdb/ipc/v1"
+	ipcv1 "github.com/xDarkicex/mcp-libravdb-server/internal/ipcv1"
 )
 
 // fakeServer starts a fake gRPC server on a Unix socket and returns the socket path.
@@ -328,6 +328,66 @@ func TestSetupRouter_WithAuth(t *testing.T) {
 	}
 }
 
+func TestRouter_AuthLocal(t *testing.T) {
+	sock, cleanup := fakeServer(t)
+	defer cleanup()
+
+	cfg := &Config{
+		BackendAddr:    sock,
+		BackendTLS:     false,
+		BackendTimeout: 5 * time.Second,
+		LogLevel:       "error",
+		TenantKey:      DefaultTenantKey,
+		Shared:         true,
+		HTTPExpose:     false,
+		AuthToken:      "local-token",
+	}
+
+	rt, err := NewRuntime(cfg)
+	if err != nil {
+		t.Fatalf("NewRuntime: %v", err)
+	}
+	defer rt.Shutdown()
+
+	r := setupRouter(rt, cfg)
+
+	req := httptest.NewRequest("GET", "/health", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	if w.Code != 401 {
+		t.Fatalf("expected 401 when AuthToken is set without HTTPExpose, got %d", w.Code)
+	}
+}
+
+func TestSetupRouter_HealthDegraded(t *testing.T) {
+	cfg := &Config{
+		BackendAddr:    "unix:///tmp/nonexistent.sock",
+		BackendTLS:     false,
+		BackendTimeout: 500 * time.Millisecond,
+		DegradedOk:     true,
+		LogLevel:       "error",
+		TenantKey:      DefaultTenantKey,
+		Shared:         true,
+	}
+
+	rt, err := NewRuntime(cfg)
+	if err != nil {
+		t.Fatalf("NewRuntime degraded: %v", err)
+	}
+	defer rt.Shutdown()
+
+	r := setupRouter(rt, cfg)
+	req := httptest.NewRequest("GET", "/health", nil)
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, req)
+	if w.Code != 200 {
+		t.Fatalf("expected 200, got %d", w.Code)
+	}
+	if body := w.Body.String(); body != `{"backend_healthy":false}` && body != `{"backend_healthy":false}`+"\n" {
+		t.Fatalf("expected backend_healthy:false in degraded mode, got %s", body)
+	}
+}
+
 func TestRunStdio_ConfigError(t *testing.T) {
 	cfg := &Config{
 		BackendAddr:    "unix:///nonexistent",
@@ -356,7 +416,7 @@ func TestRunHTTP_PortInUse(t *testing.T) {
 	defer func() { _ = l.Close() }()
 
 	cfg := &Config{
-		BackendAddr:    sock, BackendTLS: false, BackendTimeout: 5 * time.Second,
+		BackendAddr: sock, BackendTLS: false, BackendTimeout: 5 * time.Second,
 		LogLevel: "error", TenantKey: DefaultTenantKey, Shared: true,
 		HTTPHost: "127.0.0.1", HTTPPort: l.Addr().(*net.TCPAddr).Port,
 	}
@@ -396,7 +456,7 @@ func TestRunStdio_Success(t *testing.T) {
 	defer func() { os.Stdin = oldStdin }()
 
 	cfg := &Config{
-		BackendAddr:    sock, BackendTLS: false, BackendTimeout: 5 * time.Second,
+		BackendAddr: sock, BackendTLS: false, BackendTimeout: 5 * time.Second,
 		LogLevel: "error", TenantKey: DefaultTenantKey, Shared: true,
 	}
 
@@ -441,12 +501,119 @@ func TestRunHTTP_SetupRouter(t *testing.T) {
 	}{
 		{"GET", "/health"},
 		{"POST", "/mcp"},
+		{"GET", "/mcp"},
+		{"DELETE", "/mcp"},
 	} {
 		req := httptest.NewRequest(tc.method, tc.path, nil)
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, req)
 		if w.Code == 0 {
 			t.Errorf("%s %s: no response code", tc.method, tc.path)
+		}
+		if w.Code == 404 || w.Code == 405 {
+			t.Errorf("%s %s: unexpected routing error %d", tc.method, tc.path, w.Code)
+		}
+	}
+}
+
+func TestStreamableHTTP_EndToEnd(t *testing.T) {
+	_ = os.Unsetenv("LIBRAVDB_AUTH_SECRET")
+	_ = os.Unsetenv("LIBRAVDB_AUTH_SECRET_FILE")
+
+	sock, cleanup := fakeServer(t)
+	defer cleanup()
+
+	cfg := &Config{
+		BackendAddr:    sock,
+		BackendTLS:     false,
+		BackendTimeout: 5 * time.Second,
+		LogLevel:       "error",
+		TenantKey:      DefaultTenantKey,
+		Shared:         true,
+	}
+
+	rt, err := NewRuntime(cfg)
+	if err != nil {
+		t.Fatalf("NewRuntime: %v", err)
+	}
+	defer rt.Shutdown()
+
+	srv := httptest.NewServer(setupRouter(rt, cfg))
+	defer srv.Close()
+
+	client := mcp.NewClient(&mcp.Implementation{Name: "test-http", Version: "0.0.0"}, nil)
+	session, err := client.Connect(t.Context(), &mcp.StreamableClientTransport{
+		Endpoint: srv.URL + "/mcp",
+	}, nil)
+	if err != nil {
+		t.Fatalf("streamable HTTP connect: %v", err)
+	}
+	defer func() { _ = session.Close() }()
+
+	toolsRes, err := session.ListTools(t.Context(), nil)
+	if err != nil {
+		t.Fatalf("list tools over Streamable HTTP: %v", err)
+	}
+	if len(toolsRes.Tools) != 7 {
+		t.Fatalf("expected 7 tools, got %d", len(toolsRes.Tools))
+	}
+}
+
+func TestLegacySSE_EndToEnd(t *testing.T) {
+	_ = os.Unsetenv("LIBRAVDB_AUTH_SECRET")
+	_ = os.Unsetenv("LIBRAVDB_AUTH_SECRET_FILE")
+
+	sock, cleanup := fakeServer(t)
+	defer cleanup()
+
+	cfg := &Config{
+		BackendAddr:    sock,
+		BackendTLS:     false,
+		BackendTimeout: 5 * time.Second,
+		LogLevel:       "error",
+		TenantKey:      DefaultTenantKey,
+		Shared:         true,
+	}
+
+	rt, err := NewRuntime(cfg)
+	if err != nil {
+		t.Fatalf("NewRuntime: %v", err)
+	}
+	defer rt.Shutdown()
+
+	srv := httptest.NewServer(setupRouter(rt, cfg))
+	defer srv.Close()
+
+	client := mcp.NewClient(&mcp.Implementation{Name: "test-sse", Version: "0.0.0"}, nil)
+	session, err := client.Connect(t.Context(), &mcp.SSEClientTransport{
+		Endpoint: srv.URL + "/sse",
+	}, nil)
+	if err != nil {
+		t.Fatalf("legacy SSE connect: %v", err)
+	}
+	defer func() { _ = session.Close() }()
+
+	toolsRes, err := session.ListTools(t.Context(), nil)
+	if err != nil {
+		t.Fatalf("list tools over legacy SSE: %v", err)
+	}
+	if len(toolsRes.Tools) != 7 {
+		t.Fatalf("expected 7 tools, got %d", len(toolsRes.Tools))
+	}
+}
+
+func TestValidateHTTPBind(t *testing.T) {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+
+	if err := validateHTTPBind(&Config{HTTPHost: "0.0.0.0", HTTPExpose: false}, logger); err == nil {
+		t.Fatal("expected error binding 0.0.0.0 without --http-expose")
+	}
+	if err := validateHTTPBind(&Config{HTTPHost: "0.0.0.0", HTTPExpose: true}, logger); err != nil {
+		t.Fatalf("expected 0.0.0.0 with --http-expose to succeed, got %v", err)
+	}
+	for _, host := range []string{"", "127.0.0.1", "localhost", "::1"} {
+		if err := validateHTTPBind(&Config{HTTPHost: host, HTTPExpose: false}, logger); err != nil {
+			t.Errorf("expected loopback host %q to succeed without --http-expose, got %v", host, err)
 		}
 	}
 }

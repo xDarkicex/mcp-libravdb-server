@@ -13,7 +13,7 @@ import (
 
 func TestIsRetryable(t *testing.T) {
 	tests := []struct {
-		code     codes.Code
+		code      codes.Code
 		retryable bool
 	}{
 		{codes.Unavailable, true},
@@ -111,5 +111,24 @@ func TestRetryInterceptor_Exhausted(t *testing.T) {
 	}
 	if err == nil {
 		t.Fatal("expected error after retries exhausted")
+	}
+}
+
+func TestRetryInterceptor_ZeroBaseDelay(t *testing.T) {
+	interceptor := RetryInterceptor(2, 0)
+	calls := 0
+	err := interceptor(context.Background(), "/test", nil, nil, nil,
+		func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, opts ...grpc.CallOption) error {
+			calls++
+			if calls < 2 {
+				return status.Error(codes.Unavailable, "transient")
+			}
+			return nil
+		})
+	if err != nil {
+		t.Fatalf("unexpected error with zero baseDelay: %v", err)
+	}
+	if calls != 2 {
+		t.Fatalf("expected 2 calls, got %d", calls)
 	}
 }

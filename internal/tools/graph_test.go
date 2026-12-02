@@ -61,3 +61,16 @@ func TestGraph_DefaultDepth(t *testing.T) {
 	})
 	require.NoError(t, err)
 }
+
+func TestGraph_NegativeMaxDepth(t *testing.T) {
+	_, client, cleanup := setupTest(t)
+	defer cleanup()
+
+	session := startServer(t, client)
+	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+		Name:      "memory.graph",
+		Arguments: map[string]any{"record_id": "record-1", "max_depth": -3},
+	})
+	require.NoError(t, err)
+	assert.False(t, result.IsError)
+}

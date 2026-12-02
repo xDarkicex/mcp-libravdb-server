@@ -10,7 +10,7 @@ import (
 	"github.com/xDarkicex/pidpeek"
 
 	"github.com/xDarkicex/mcp-libravdb-server/internal/grpc"
-	ipcv1 "github.com/xDarkicex/libravdb-contracts/libravdb/ipc/v1"
+	ipcv1 "github.com/xDarkicex/mcp-libravdb-server/internal/ipcv1"
 )
 
 var tenantCmd = &cobra.Command{
@@ -48,10 +48,10 @@ var tenantListCmd = &cobra.Command{
 					s = "unregistered"
 				}
 				tenants[i] = map[string]interface{}{
-					"key":           t.TenantKey,
-					"status":        s,
-					"size_bytes":    t.SizeBytes,
-					"open_sessions": t.OpenSessions,
+					"key":            t.TenantKey,
+					"status":         s,
+					"size_bytes":     t.SizeBytes,
+					"open_sessions":  t.OpenSessions,
 					"last_active_ms": t.LastActiveMs,
 				}
 			}

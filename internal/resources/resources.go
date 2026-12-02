@@ -3,6 +3,7 @@ package resources
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -29,7 +30,10 @@ func RegisterAll(server *mcp.Server) {
 				{"kind": "preference", "description": "Affinities, aversions, or stylistic choices"},
 				{"kind": "episode", "description": "Sequences of events with temporal ordering"},
 			}
-			b, _ := json.Marshal(kinds)
+			b, err := json.Marshal(kinds)
+			if err != nil {
+				return nil, fmt.Errorf("marshal cognitive kinds: %w", err)
+			}
 			return &mcp.ReadResourceResult{
 				Contents: []*mcp.ResourceContents{{
 					URI:      uri,

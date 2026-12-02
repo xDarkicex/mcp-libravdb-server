@@ -13,45 +13,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { path: mcp-libravdb-server }
-      - uses: actions/checkout@v4
-        with:
-          repository: xDarkicex/nanite
-          path: nanite
-      - uses: actions/checkout@v4
-        with:
-          repository: zephyr-systems/libravdb-contracts
-          path: libravdb-contracts
       - uses: actions/setup-go@v5
-        with: { go-version: "1.25" }
-      - working-directory: mcp-libravdb-server
-        run: echo "GOWORK=off" >> $GITHUB_ENV
+        with: { go-version: "1.26" }
       - uses: golangci/golangci-lint-action@v7
         with:
           version: v2.5
-          working-directory: mcp-libravdb-server
 
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { path: mcp-libravdb-server }
-      - uses: actions/checkout@v4
-        with:
-          repository: xDarkicex/nanite
-          path: nanite
-      - uses: actions/checkout@v4
-        with:
-          repository: zephyr-systems/libravdb-contracts
-          path: libravdb-contracts
       - uses: actions/setup-go@v5
-        with: { go-version: "1.25" }
+        with: { go-version: "1.26" }
       - name: Run tests with coverage
-        working-directory: mcp-libravdb-server
         run: |
           go test -v -race -coverprofile=coverage.out --coverpkg=./internal/... ./...
       - name: Generate coverage badge
-        working-directory: mcp-libravdb-server
         run: |
           COV=$(go tool cover -func=coverage.out | grep '^total:' | awk '{print substr($3, 1, length($3)-1)}')
           if [ -z "$COV" ]; then COV=0; fi
@@ -66,7 +43,6 @@ jobs:
           JSON
       - name: Publish coverage badge
         if: github.ref == 'refs/heads/main'
-        working-directory: mcp-libravdb-server
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -79,17 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { path: mcp-libravdb-server }
-      - uses: actions/checkout@v4
-        with:
-          repository: xDarkicex/nanite
-          path: nanite
-      - uses: actions/checkout@v4
-        with:
-          repository: zephyr-systems/libravdb-contracts
-          path: libravdb-contracts
       - uses: actions/setup-go@v5
-        with: { go-version: "1.25" }
-      - working-directory: mcp-libravdb-server
-        run: make build-linux
-      - run: ./mcp-libravdb-server/bin/mcp-memory-libravdb-linux --version
+        with: { go-version: "1.26" }
+      - run: make build-linux build-windows
+      - run: ./bin/mcp-memory-libravdb-linux --version

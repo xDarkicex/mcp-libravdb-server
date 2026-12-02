@@ -4,27 +4,30 @@ import (
 	"context"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	ipcv1 "github.com/xDarkicex/libravdb-contracts/libravdb/ipc/v1"
+	ipcv1 "github.com/xDarkicex/mcp-libravdb-server/internal/ipcv1"
 )
 
 type SearchArgs struct {
 	Query       string   `json:"query" jsonschema:"semantic search query text"`
-	Collection  string   `json:"collection,omitempty" jsonschema:"scope search to a specific collection"`
-	Collections []string `json:"collections,omitempty" jsonschema:"search across multiple collections (alternative to collection)"`
+	Collection  string   `json:"collection,omitempty" jsonschema:"collection to search (required unless collections is provided)"`
+	Collections []string `json:"collections,omitempty" jsonschema:"collections to search across (alternative to collection)"`
 	Limit       int32    `json:"limit,omitempty" jsonschema:"maximum results (default 20)"`
 }
 
 func registerSearch(server *mcp.Server, deps *Deps) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "memory.search",
-		Description: "Search memory using semantic similarity. Finds records matching the query text.",
+		Description: "Search memory using semantic similarity. Finds records matching the query text. Requires collection or collections.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in SearchArgs) (*mcp.CallToolResult, any, error) {
 		if !deps.BackendHealthy {
 			return backendUnavailable(), nil, nil
 		}
+		if in.Collection == "" && len(in.Collections) == 0 {
+			return collectionRequired(), nil, nil
+		}
 
 		k := in.Limit
-		if k == 0 {
+		if k <= 0 {
 			k = 20
 		}
 

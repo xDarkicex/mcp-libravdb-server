@@ -12,7 +12,7 @@ import (
 
 	"github.com/xDarkicex/mcp-libravdb-server/internal/app"
 	"github.com/xDarkicex/mcp-libravdb-server/internal/grpc"
-	ipcv1 "github.com/xDarkicex/libravdb-contracts/libravdb/ipc/v1"
+	ipcv1 "github.com/xDarkicex/mcp-libravdb-server/internal/ipcv1"
 )
 
 var statusCmd = &cobra.Command{

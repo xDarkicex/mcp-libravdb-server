@@ -8,7 +8,7 @@ import (
 
 func TestRegisterAll(t *testing.T) {
 	server := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0.0.0"}, &mcp.ServerOptions{
-		HasResources: true,
+		Capabilities: &mcp.ServerCapabilities{Resources: &mcp.ResourceCapabilities{}},
 	})
 	RegisterAll(server)
 
@@ -45,7 +45,7 @@ func TestRegisterAll(t *testing.T) {
 
 func TestResourcesRead(t *testing.T) {
 	server := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0.0.0"}, &mcp.ServerOptions{
-		HasResources: true,
+		Capabilities: &mcp.ServerCapabilities{Resources: &mcp.ResourceCapabilities{}},
 	})
 	RegisterAll(server)
 
@@ -75,7 +75,7 @@ func TestResourcesRead(t *testing.T) {
 
 func TestResourceTemplatesList(t *testing.T) {
 	server := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0.0.0"}, &mcp.ServerOptions{
-		HasResources: true,
+		Capabilities: &mcp.ServerCapabilities{Resources: &mcp.ResourceCapabilities{}},
 	})
 	RegisterAll(server)
 
@@ -101,7 +101,7 @@ func TestResourceTemplatesList(t *testing.T) {
 
 func TestResourcesRead_NotFound(t *testing.T) {
 	server := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0.0.0"}, &mcp.ServerOptions{
-		HasResources: true,
+		Capabilities: &mcp.ServerCapabilities{Resources: &mcp.ResourceCapabilities{}},
 	})
 	RegisterAll(server)
 

@@ -2,9 +2,10 @@ package app
 
 import (
 	"context"
-	"crypto/rand"
+	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -13,13 +14,11 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/xDarkicex/nanite"
-	nanitesse "github.com/xDarkicex/nanite/sse"
 
 	"github.com/xDarkicex/mcp-libravdb-server/internal/grpc"
+	ipcv1 "github.com/xDarkicex/mcp-libravdb-server/internal/ipcv1"
 	"github.com/xDarkicex/mcp-libravdb-server/internal/resources"
 	"github.com/xDarkicex/mcp-libravdb-server/internal/tools"
-	"github.com/xDarkicex/mcp-libravdb-server/internal/transport"
-	ipcv1 "github.com/xDarkicex/libravdb-contracts/libravdb/ipc/v1"
 )
 
 type backendConnection struct {
@@ -30,11 +29,12 @@ type backendConnection struct {
 
 // Runtime holds the wired server dependencies.
 type Runtime struct {
-	Config     *Config
-	Logger     *slog.Logger
-	MCP        *mcp.Server
-	gRPCClient ipcv1.LibravDBClient
-	gRPCConn   *grpc.ClientConn
+	Config         *Config
+	Logger         *slog.Logger
+	MCP            *mcp.Server
+	gRPCClient     ipcv1.LibravDBClient
+	gRPCConn       *grpc.ClientConn
+	BackendHealthy bool
 }
 
 func connectBackend(cfg *Config, logger *slog.Logger) (backendConnection, error) {
@@ -56,6 +56,7 @@ func connectBackend(cfg *Config, logger *slog.Logger) (backendConnection, error)
 			logger.Warn("backend health check failed, starting degraded", "err", err)
 			return backendConnection{conn: conn, client: client}, nil
 		}
+		_ = conn.Close() // best-effort cleanup before returning health check failure
 		return backendConnection{}, fmt.Errorf("backend health check failed: %w", err)
 	}
 
@@ -74,7 +75,7 @@ func NewRuntime(cfg *Config) (*Runtime, error) {
 		return nil, err
 	}
 
-	mcpServer := NewMCP(logger, be.healthy)
+	mcpServer := NewMCP(logger)
 
 	deps := &tools.Deps{
 		Client:         be.client,
@@ -88,11 +89,12 @@ func NewRuntime(cfg *Config) (*Runtime, error) {
 	resources.RegisterAll(mcpServer)
 
 	return &Runtime{
-		Config:     cfg,
-		Logger:     logger,
-		MCP:        mcpServer,
-		gRPCClient: be.client,
-		gRPCConn:   be.conn,
+		Config:         cfg,
+		Logger:         logger,
+		MCP:            mcpServer,
+		gRPCClient:     be.client,
+		gRPCConn:       be.conn,
+		BackendHealthy: be.healthy,
 	}, nil
 }
 
@@ -121,13 +123,17 @@ func RunStdio(cfg *Config) error {
 	return rt.MCP.Run(ctx, &mcp.StdioTransport{})
 }
 
-// RunHTTP starts the MCP server over Streamable HTTP with nanite/sse backing the SSE path.
+// RunHTTP starts the MCP server over Streamable HTTP (/mcp) and legacy SSE (/sse).
 func RunHTTP(cfg *Config) error {
 	rt, err := NewRuntime(cfg)
 	if err != nil {
 		return err
 	}
 	defer rt.Shutdown()
+
+	if err := validateHTTPBind(cfg, rt.Logger); err != nil {
+		return err
+	}
 
 	r := setupRouter(rt, cfg)
 	addr := fmt.Sprintf("%s:%d", cfg.HTTPHost, cfg.HTTPPort)
@@ -144,10 +150,35 @@ func RunHTTP(cfg *Config) error {
 		}
 	}()
 
-	if err := r.Start(addr); err != nil {
+	if err := r.Start(addr); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return fmt.Errorf("HTTP server error: %w", err)
 	}
 	return nil
+}
+
+func validateHTTPBind(cfg *Config, logger *slog.Logger) error {
+	if !isLoopbackHost(cfg.HTTPHost) && !cfg.HTTPExpose {
+		return fmt.Errorf("refusing to bind non-localhost host %q without --http-expose", cfg.HTTPHost)
+	}
+	if cfg.HTTPExpose && cfg.AuthToken == "" {
+		logger.Warn("HTTP server exposed without --auth-token; set LIBRAVDB_AUTH_TOKEN to require Bearer auth")
+	}
+	return nil
+}
+
+func isLoopbackHost(host string) bool {
+	if host == "" || host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+func unwrapStreamWriter(w http.ResponseWriter) http.ResponseWriter {
+	if bw, ok := w.(*nanite.BufferedResponseWriter); ok && bw.TrackedResponseWriter != nil {
+		return bw.TrackedResponseWriter
+	}
+	return w
 }
 
 func setupRouter(rt *Runtime, cfg *Config) *nanite.Router {
@@ -158,43 +189,37 @@ func setupRouter(rt *Runtime, cfg *Config) *nanite.Router {
 	r.Use(requestLogger(rt.Logger))
 	r.Use(nanite.CORSMiddleware(nil))
 
-	if cfg.HTTPExpose && cfg.AuthToken != "" {
+	if cfg.AuthToken != "" {
 		r.Use(AuthMiddleware(cfg.AuthToken))
 	}
 
 	streamableHandler := mcp.NewStreamableHTTPHandler(
 		func(r *http.Request) *mcp.Server { return rt.MCP }, nil,
 	)
-	r.Post("/mcp", func(c *nanite.Context) {
-		streamableHandler.ServeHTTP(c.Writer, c.Request)
-	})
+	handleStreamable := func(c *nanite.Context) {
+		streamableHandler.ServeHTTP(unwrapStreamWriter(c.Writer), c.Request)
+	}
+	r.Post("/mcp", handleStreamable)
+	r.Get("/mcp", handleStreamable)
+	r.Delete("/mcp", handleStreamable)
 
 	registerSSE(r, rt)
 
 	r.Get("/health", func(c *nanite.Context) {
-		c.JSON(200, map[string]interface{}{"backend_healthy": rt.gRPCConn != nil})
+		c.JSON(200, map[string]interface{}{"backend_healthy": rt.BackendHealthy})
 	})
 	return r
 }
 
 func registerSSE(r *nanite.Router, rt *Runtime) {
-	nanitesse.Register(r, "/mcp", func(conn *nanitesse.Connection, c *nanite.Context) {
-		w := transport.NewSSEWriter(conn)
-		w.Header().Set("Content-Type", "text/event-stream")
-		w.Header().Set("Cache-Control", "no-cache")
-		w.Header().Set("Connection", "keep-alive")
-
-		sessionID := rand.Text()
-		sseT := &mcp.SSEServerTransport{Endpoint: "/mcp?sessionid=" + sessionID, Response: w}
-
-		ss, err := rt.MCP.Connect(c.Request.Context(), sseT, nil)
-		if err != nil {
-			rt.Logger.Error("SSE connection failed", "err", err)
-			return
-		}
-		defer func() { _ = ss.Close() }()
-		<-c.Request.Context().Done()
-	})
+	sseHandler := mcp.NewSSEHandler(
+		func(r *http.Request) *mcp.Server { return rt.MCP }, nil,
+	)
+	handleSSE := func(c *nanite.Context) {
+		sseHandler.ServeHTTP(unwrapStreamWriter(c.Writer), c.Request)
+	}
+	r.Get("/sse", handleSSE)
+	r.Post("/sse", handleSSE)
 }
 
 func requestLogger(logger *slog.Logger) func(*nanite.Context, func()) {

@@ -13,7 +13,7 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/test/bufconn"
 
-	ipcv1 "github.com/xDarkicex/libravdb-contracts/libravdb/ipc/v1"
+	ipcv1 "github.com/xDarkicex/mcp-libravdb-server/internal/ipcv1"
 )
 
 func TestParseAddr_Unix(t *testing.T) {
@@ -38,9 +38,18 @@ func TestParseAddr_UnixHomeDir(t *testing.T) {
 }
 
 func TestParseAddr_TCP(t *testing.T) {
-	target, _ := parseAddr("127.0.0.1:7654")
-	if target != "127.0.0.1:7654" {
-		t.Fatalf("expected 127.0.0.1:7654, got %s", target)
+	for _, input := range []string{"127.0.0.1:7654", "tcp://127.0.0.1:7654", "tcp:127.0.0.1:7654"} {
+		target, _ := parseAddr(input)
+		if target != "127.0.0.1:7654" {
+			t.Fatalf("parseAddr(%q) = %q, want 127.0.0.1:7654", input, target)
+		}
+	}
+}
+
+func TestParseAddr_UnixColonScheme(t *testing.T) {
+	target, _ := parseAddr("unix:/tmp/test.sock")
+	if target != "/tmp/test.sock" {
+		t.Fatalf("expected /tmp/test.sock, got %s", target)
 	}
 }
 

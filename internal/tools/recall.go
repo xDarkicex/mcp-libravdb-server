@@ -5,12 +5,12 @@ import (
 	"encoding/json"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	ipcv1 "github.com/xDarkicex/libravdb-contracts/libravdb/ipc/v1"
+	ipcv1 "github.com/xDarkicex/mcp-libravdb-server/internal/ipcv1"
 )
 
 type RecallArgs struct {
 	Query      string `json:"query" jsonschema:"semantic search query"`
-	Collection string `json:"collection,omitempty" jsonschema:"scope to a specific collection"`
+	Collection string `json:"collection" jsonschema:"collection to search (required)"`
 	Kind       string `json:"kind,omitempty" jsonschema:"optional cognitive kind filter (identity, constraint, decision, fact, preference, episode)"`
 	Limit      int32  `json:"limit,omitempty" jsonschema:"maximum results (default 20)"`
 }
@@ -23,7 +23,10 @@ func registerRecall(server *mcp.Server, deps *Deps) {
 		if !deps.BackendHealthy {
 			return backendUnavailable(), nil, nil
 		}
-		if in.Limit == 0 {
+		if in.Collection == "" {
+			return collectionRequired(), nil, nil
+		}
+		if in.Limit <= 0 {
 			in.Limit = 20
 		}
 
@@ -48,7 +51,7 @@ func searchAndEnrich(ctx context.Context, client ipcv1.LibravDBClient, in Recall
 		return nil, err
 	}
 
-	results := make([]RecallResult, 0, in.Limit)
+	results := make([]RecallResult, 0, min(int(in.Limit), len(searchResp.Results)))
 	for _, r := range searchResp.Results {
 		if int32(len(results)) >= in.Limit {
 			break

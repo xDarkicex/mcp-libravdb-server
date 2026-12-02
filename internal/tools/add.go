@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	ipcv1 "github.com/xDarkicex/libravdb-contracts/libravdb/ipc/v1"
+	ipcv1 "github.com/xDarkicex/mcp-libravdb-server/internal/ipcv1"
 )
 
 type AddArgs struct {
@@ -32,7 +32,16 @@ func registerAdd(server *mcp.Server, deps *Deps) {
 
 		var metadataJSON []byte
 		if in.Metadata != nil {
-			metadataJSON, _ = json.Marshal(in.Metadata)
+			var err error
+			metadataJSON, err = json.Marshal(in.Metadata)
+			if err != nil {
+				return &mcp.CallToolResult{
+					IsError: true,
+					Content: []mcp.Content{
+						&mcp.TextContent{Text: "INVALID_METADATA: " + err.Error()},
+					},
+				}, nil, nil
+			}
 		}
 
 		ctx, cancel := context.WithTimeout(ctx, deps.BackendTimeout)

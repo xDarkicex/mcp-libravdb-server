@@ -11,6 +11,15 @@ func backendUnavailable() *mcp.CallToolResult {
 	}
 }
 
+func collectionRequired() *mcp.CallToolResult {
+	return &mcp.CallToolResult{
+		IsError: true,
+		Content: []mcp.Content{
+			&mcp.TextContent{Text: "COLLECTION_REQUIRED: collection is required"},
+		},
+	}
+}
+
 // All output types are passed directly to CallToolResult.StructuredContent.
 // The MCP SDK handles serialization — we never call json.Marshal on the hot path.
 
@@ -94,11 +103,11 @@ type PredictResult struct {
 }
 
 type StatsResult struct {
-	TotalNodes     int64            `json:"total_nodes"`
-	CountsByKind   KindCounts       `json:"counts_by_kind"`
-	CountsByTier   TierCounts       `json:"counts_by_tier"`
-	CountsByHeading HeadingCounts    `json:"counts_by_heading"`
-	DaemonStatus   *DaemonStatusInfo `json:"daemon_status,omitempty"`
+	TotalNodes      int64             `json:"total_nodes"`
+	CountsByKind    KindCounts        `json:"counts_by_kind"`
+	CountsByTier    TierCounts        `json:"counts_by_tier"`
+	CountsByHeading HeadingCounts     `json:"counts_by_heading"`
+	DaemonStatus    *DaemonStatusInfo `json:"daemon_status,omitempty"`
 }
 
 type KindCounts struct {

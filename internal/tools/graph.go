@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	ipcv1 "github.com/xDarkicex/libravdb-contracts/libravdb/ipc/v1"
+	ipcv1 "github.com/xDarkicex/mcp-libravdb-server/internal/ipcv1"
 )
 
 type GraphArgs struct {
@@ -20,7 +20,7 @@ func registerGraph(server *mcp.Server, deps *Deps) {
 		if !deps.BackendHealthy {
 			return backendUnavailable(), nil, nil
 		}
-		if in.MaxDepth == 0 {
+		if in.MaxDepth <= 0 {
 			in.MaxDepth = 3
 		}
 

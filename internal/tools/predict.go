@@ -4,12 +4,12 @@ import (
 	"context"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	ipcv1 "github.com/xDarkicex/libravdb-contracts/libravdb/ipc/v1"
+	ipcv1 "github.com/xDarkicex/mcp-libravdb-server/internal/ipcv1"
 )
 
 type PredictArgs struct {
 	Query      string `json:"query" jsonschema:"text describing the current situation or decision"`
-	Collection string `json:"collection,omitempty" jsonschema:"scope to a specific collection"`
+	Collection string `json:"collection" jsonschema:"collection to search (required)"`
 	MaxDepth   int32  `json:"max_depth,omitempty" jsonschema:"graph walk depth from matched records (default 3)"`
 	Limit      int32  `json:"limit,omitempty" jsonschema:"maximum predictions returned (default 10)"`
 }
@@ -22,10 +22,13 @@ func registerPredict(server *mcp.Server, deps *Deps) {
 		if !deps.BackendHealthy {
 			return backendUnavailable(), nil, nil
 		}
-		if in.MaxDepth == 0 {
+		if in.Collection == "" {
+			return collectionRequired(), nil, nil
+		}
+		if in.MaxDepth <= 0 {
 			in.MaxDepth = 3
 		}
-		if in.Limit == 0 {
+		if in.Limit <= 0 {
 			in.Limit = 10
 		}
 
@@ -34,6 +37,7 @@ func registerPredict(server *mcp.Server, deps *Deps) {
 
 		predictions, err := collectPredictions(ctx, deps.Client, in)
 		if err != nil {
+			deps.Logger.Error("memory.predict failed", "err", err)
 			return backendUnavailable(), nil, nil
 		}
 		if len(predictions) == 0 {
@@ -61,7 +65,7 @@ func collectPredictions(ctx context.Context, client ipcv1.LibravDBClient, in Pre
 		return nil, err
 	}
 
-	out := make([]Prediction, 0, in.Limit)
+	out := make([]Prediction, 0, min(int(in.Limit), 100))
 	for _, r := range searchResp.Results {
 		if int32(len(out)) >= in.Limit {
 			break

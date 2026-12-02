@@ -8,8 +8,8 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	ipcv1 "github.com/xDarkicex/mcp-libravdb-server/internal/ipcv1"
 	"github.com/xDarkicex/mcp-libravdb-server/internal/testutil"
-	ipcv1 "github.com/xDarkicex/libravdb-contracts/libravdb/ipc/v1"
 )
 
 func setupTest(t *testing.T) (*testutil.FakeBackend, ipcv1.LibravDBClient, func()) {
@@ -30,7 +30,7 @@ func startServer(t *testing.T, grpcClient ipcv1.LibravDBClient) *mcp.ClientSessi
 	}
 
 	server := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0.0.0"}, &mcp.ServerOptions{
-		HasTools: true,
+		Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{}},
 	})
 	if err := RegisterAll(server, deps); err != nil {
 		t.Fatalf("register tools: %v", err)

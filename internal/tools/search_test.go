@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	ipcv1 "github.com/xDarkicex/libravdb-contracts/libravdb/ipc/v1"
+	ipcv1 "github.com/xDarkicex/mcp-libravdb-server/internal/ipcv1"
 )
 
 func TestSearch_SingleCollection(t *testing.T) {
@@ -59,7 +59,7 @@ func TestSearch_Degraded(t *testing.T) {
 
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
 		Name:      "memory.search",
-		Arguments: map[string]any{"query": "test"},
+		Arguments: map[string]any{"query": "test", "collection": "test"},
 	})
 	require.NoError(t, err)
 	assert.True(t, result.IsError)
@@ -72,7 +72,7 @@ func TestSearch_BackendError(t *testing.T) {
 
 	session := startServer(t, client)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name: "memory.search", Arguments: map[string]any{"query": "test"},
+		Name: "memory.search", Arguments: map[string]any{"query": "test", "collection": "test"},
 	})
 	require.NoError(t, err)
 	assert.True(t, result.IsError)
@@ -86,8 +86,34 @@ func TestSearch_DefaultLimit(t *testing.T) {
 
 	_, err := session.CallTool(context.Background(), &mcp.CallToolParams{
 		Name:      "memory.search",
-		Arguments: map[string]any{"query": "test"},
+		Arguments: map[string]any{"query": "test", "collection": "test"},
 	})
 	require.NoError(t, err)
 	assert.Equal(t, int32(20), fake.LastSearch.K)
+}
+
+func TestSearch_NegativeLimit(t *testing.T) {
+	fake, client, cleanup := setupTest(t)
+	defer cleanup()
+
+	session := startServer(t, client)
+	_, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+		Name:      "memory.search",
+		Arguments: map[string]any{"query": "test", "collection": "test", "limit": -10},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, int32(20), fake.LastSearch.K)
+}
+
+func TestSearch_MissingCollection(t *testing.T) {
+	_, client, cleanup := setupTest(t)
+	defer cleanup()
+
+	session := startServer(t, client)
+	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+		Name:      "memory.search",
+		Arguments: map[string]any{"query": "test"},
+	})
+	require.NoError(t, err)
+	assert.True(t, result.IsError)
 }

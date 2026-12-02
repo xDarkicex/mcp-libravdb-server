@@ -55,7 +55,7 @@ var (
 func configFromViper() *app.Config {
 	addr := viper.GetString("backend-addr")
 	if addr == "" {
-		addr = "unix://~/.libravdbd/run/libravdb.sock"
+		addr = app.DefaultBackendAddr()
 	}
 	tenantKey := viper.GetString("tenant-key")
 	if tenantKey == "" {
@@ -85,7 +85,7 @@ func init() {
 	rootCmd.SetVersionTemplate("{{.Short}}\n{{.Version}}\n")
 
 	// Global flags
-	rootCmd.PersistentFlags().String("backend-addr", "", "gRPC backend address (unix:///path/to/sock or host:port)")
+	rootCmd.PersistentFlags().String("backend-addr", "", "gRPC backend address (unix:///path/to/sock, tcp://host:port, or host:port; defaults to 127.0.0.1:37421 on Windows)")
 	rootCmd.PersistentFlags().Bool("backend-tls", false, "Enable TLS for gRPC")
 	rootCmd.PersistentFlags().Duration("backend-timeout", app.DefaultTimeout, "Per-call gRPC timeout")
 	rootCmd.PersistentFlags().Bool("degraded-ok", false, "Run degraded if backend unavailable at startup")
@@ -93,26 +93,27 @@ func init() {
 	rootCmd.PersistentFlags().String("tenant-key", app.DefaultTenantKey, "libravdb tenant key for data isolation")
 	rootCmd.PersistentFlags().Bool("shared", false, "Disable per-workspace isolation (all workspaces share one tenant)")
 	rootCmd.PersistentFlags().String("workspace", "", "Explicit workspace name (appended to tenant key)")
-	rootCmd.PersistentFlags().String("auth-token", "", "Bearer token for HTTP authentication (MCP_AUTH_TOKEN)")
+	rootCmd.PersistentFlags().String("auth-token", "", "Bearer token for HTTP authentication (LIBRAVDB_AUTH_TOKEN or MCP_AUTH_TOKEN)")
 
 	// HTTP-specific flags
 	httpCmd.Flags().Int("http-port", 8082, "HTTP server port")
 	httpCmd.Flags().String("http-host", "127.0.0.1", "HTTP server bind address")
 	httpCmd.Flags().Bool("http-expose", false, "Expose HTTP server on non-localhost interfaces")
 
-	// Bind flags to viper
-	_ = viper.BindPFlag("backend-addr", rootCmd.PersistentFlags().Lookup("backend-addr"))
-	_ = viper.BindPFlag("backend-tls", rootCmd.PersistentFlags().Lookup("backend-tls"))
-	_ = viper.BindPFlag("backend-timeout", rootCmd.PersistentFlags().Lookup("backend-timeout"))
-	_ = viper.BindPFlag("degraded-ok", rootCmd.PersistentFlags().Lookup("degraded-ok"))
-	_ = viper.BindPFlag("log-level", rootCmd.PersistentFlags().Lookup("log-level"))
-	_ = viper.BindPFlag("tenant-key", rootCmd.PersistentFlags().Lookup("tenant-key"))
-	_ = viper.BindPFlag("shared", rootCmd.PersistentFlags().Lookup("shared"))
-	_ = viper.BindPFlag("workspace", rootCmd.PersistentFlags().Lookup("workspace"))
-	_ = viper.BindPFlag("auth-token", rootCmd.PersistentFlags().Lookup("auth-token"))
-	_ = viper.BindPFlag("http-port", httpCmd.Flags().Lookup("http-port"))
-	_ = viper.BindPFlag("http-host", httpCmd.Flags().Lookup("http-host"))
-	_ = viper.BindPFlag("http-expose", httpCmd.Flags().Lookup("http-expose"))
+	// Bind flags to viper (flag lookups above are static and guaranteed non-nil)
+	for _, name := range []string{
+		"backend-addr", "backend-tls", "backend-timeout", "degraded-ok",
+		"log-level", "tenant-key", "shared", "workspace", "auth-token",
+	} {
+		if err := viper.BindPFlag(name, rootCmd.PersistentFlags().Lookup(name)); err != nil {
+			panic(fmt.Sprintf("bind persistent flag %q: %v", name, err))
+		}
+	}
+	for _, name := range []string{"http-port", "http-host", "http-expose"} {
+		if err := viper.BindPFlag(name, httpCmd.Flags().Lookup(name)); err != nil {
+			panic(fmt.Sprintf("bind http flag %q: %v", name, err))
+		}
+	}
 
 	rootCmd.AddCommand(stdioCmd)
 	rootCmd.AddCommand(httpCmd)
@@ -122,8 +123,12 @@ func initConfig() {
 	viper.SetEnvPrefix("libravdb")
 	viper.SetEnvKeyReplacer(strings.NewReplacer("-", "_"))
 	viper.AutomaticEnv()
-	_ = viper.BindEnv("tenant-key", "LIBRAVDB_TENANT_KEY")
-	_ = viper.BindEnv("auth-token", "LIBRAVDB_AUTH_TOKEN")
+	if err := viper.BindEnv("tenant-key", "LIBRAVDB_TENANT_KEY"); err != nil {
+		fmt.Fprintf(os.Stderr, "warn: bind LIBRAVDB_TENANT_KEY: %v\n", err)
+	}
+	if err := viper.BindEnv("auth-token", "LIBRAVDB_AUTH_TOKEN", "MCP_AUTH_TOKEN"); err != nil {
+		fmt.Fprintf(os.Stderr, "warn: bind auth-token env: %v\n", err)
+	}
 }
 
 func normalizeFlags(_ *pflag.FlagSet, name string) pflag.NormalizedName {

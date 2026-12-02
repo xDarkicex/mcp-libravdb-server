@@ -7,7 +7,7 @@ import (
 )
 
 // NewMCP creates and configures the MCP server with capabilities.
-func NewMCP(logger *slog.Logger, backendHealthy bool) *mcp.Server {
+func NewMCP(logger *slog.Logger) *mcp.Server {
 	impl := &mcp.Implementation{
 		Name:    "mcp-memory-libravdb",
 		Title:   "libravdb Memory Server",
@@ -23,8 +23,10 @@ Tiers: hard (durable), soft (decayable), variant (alternative perspectives).`
 
 	return mcp.NewServer(impl, &mcp.ServerOptions{
 		Instructions: instructions,
-		HasTools:     true,
-		HasResources: true,
-		Logger:       logger,
+		Capabilities: &mcp.ServerCapabilities{
+			Tools:     &mcp.ToolCapabilities{},
+			Resources: &mcp.ResourceCapabilities{},
+		},
+		Logger: logger,
 	})
 }
