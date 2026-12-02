@@ -17,7 +17,7 @@ jobs:
         with: { go-version: "1.26" }
       - uses: golangci/golangci-lint-action@v7
         with:
-          version: v2.5
+          version: latest
 
   test:
     runs-on: ubuntu-latest
@@ -27,7 +27,8 @@ jobs:
         with: { go-version: "1.26" }
       - name: Run tests with coverage
         run: |
-          go test -v -race -coverprofile=coverage.out --coverpkg=./internal/... ./...
+          COVERPKGS=$(go list ./internal/... | grep -Ev '/(ipcv1|testutil)$' | paste -sd, -)
+          go test -v -race -coverprofile=coverage.out --coverpkg="${COVERPKGS}" ./...
       - name: Generate coverage badge
         run: |
           COV=$(go tool cover -func=coverage.out | grep '^total:' | awk '{print substr($3, 1, length($3)-1)}')

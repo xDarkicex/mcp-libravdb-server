@@ -25,8 +25,9 @@ test-race:
 	go test -race ./...
 
 coverage:
-	go test -coverprofile=bin/coverage.out ./...
-	go tool cover -func=bin/coverage.out
+	@mkdir -p bin
+	go test -coverprofile=bin/coverage.out --coverpkg=$$(go list ./internal/... | grep -Ev '/(ipcv1|testutil)$$' | paste -sd, -) ./...
+	go tool cover -func=bin/coverage.out | tail -n 1
 
 build:
 	go build -ldflags="$(LDFLAGS)" -o $(BIN) $(MAIN)
