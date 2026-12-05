@@ -22,7 +22,7 @@ func TestPredict_Found(t *testing.T) {
 	session := startServer(t, client)
 
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.predict",
+		Name:      "memory_predict",
 		Arguments: map[string]any{"query": "current situation", "collection": "test"},
 	})
 	require.NoError(t, err)
@@ -39,7 +39,7 @@ func TestPredict_NoResults(t *testing.T) {
 	session := startServer(t, client)
 
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.predict",
+		Name:      "memory_predict",
 		Arguments: map[string]any{"query": "nothing matches", "collection": "test"},
 	})
 	require.NoError(t, err)
@@ -53,7 +53,7 @@ func TestPredict_BackendError(t *testing.T) {
 
 	session := startServer(t, client)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name: "memory.predict", Arguments: map[string]any{"query": "test", "collection": "test"},
+		Name: "memory_predict", Arguments: map[string]any{"query": "test", "collection": "test"},
 	})
 	require.NoError(t, err)
 	assert.True(t, result.IsError)
@@ -65,7 +65,7 @@ func TestPredict_Degraded(t *testing.T) {
 
 	session := startServer(t, nil)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.predict",
+		Name:      "memory_predict",
 		Arguments: map[string]any{"query": "test", "collection": "test"},
 	})
 	require.NoError(t, err)
@@ -78,7 +78,7 @@ func TestPredict_NegativeLimit(t *testing.T) {
 
 	session := startServer(t, client)
 	_, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.predict",
+		Name:      "memory_predict",
 		Arguments: map[string]any{"query": "test", "collection": "test", "limit": -5, "max_depth": -2},
 	})
 	require.NoError(t, err)
@@ -90,7 +90,7 @@ func TestPredict_MissingCollection(t *testing.T) {
 
 	session := startServer(t, client)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.predict",
+		Name:      "memory_predict",
 		Arguments: map[string]any{"query": "test", "collection": ""},
 	})
 	require.NoError(t, err)

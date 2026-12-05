@@ -16,7 +16,7 @@ func TestGraph_Walk(t *testing.T) {
 	session := startServer(t, client)
 
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.graph",
+		Name:      "memory_graph",
 		Arguments: map[string]any{"record_id": "record-1", "max_depth": 3},
 	})
 	require.NoError(t, err)
@@ -29,7 +29,7 @@ func TestGraph_Degraded(t *testing.T) {
 
 	session := startServer(t, nil)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.graph",
+		Name:      "memory_graph",
 		Arguments: map[string]any{"record_id": "any"},
 	})
 	require.NoError(t, err)
@@ -43,7 +43,7 @@ func TestGraph_BackendError(t *testing.T) {
 
 	session := startServer(t, client)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name: "memory.graph", Arguments: map[string]any{"record_id": "any"},
+		Name: "memory_graph", Arguments: map[string]any{"record_id": "any"},
 	})
 	require.NoError(t, err)
 	assert.True(t, result.IsError)
@@ -56,7 +56,7 @@ func TestGraph_DefaultDepth(t *testing.T) {
 	session := startServer(t, client)
 
 	_, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.graph",
+		Name:      "memory_graph",
 		Arguments: map[string]any{"record_id": "record-1"},
 	})
 	require.NoError(t, err)
@@ -68,7 +68,7 @@ func TestGraph_NegativeMaxDepth(t *testing.T) {
 
 	session := startServer(t, client)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.graph",
+		Name:      "memory_graph",
 		Arguments: map[string]any{"record_id": "record-1", "max_depth": -3},
 	})
 	require.NoError(t, err)

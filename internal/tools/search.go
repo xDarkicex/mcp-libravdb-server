@@ -16,7 +16,7 @@ type SearchArgs struct {
 
 func registerSearch(server *mcp.Server, deps *Deps) {
 	mcp.AddTool(server, &mcp.Tool{
-		Name:        "memory.search",
+		Name:        "memory_search",
 		Description: "Search memory using semantic similarity. Finds records matching the query text. Requires collection or collections.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in SearchArgs) (*mcp.CallToolResult, any, error) {
 		if !deps.BackendHealthy {
@@ -36,7 +36,7 @@ func registerSearch(server *mcp.Server, deps *Deps) {
 
 		resp, err := search(ctx, deps.Client, in.Query, in.Collection, in.Collections, k)
 		if err != nil {
-			deps.Logger.Error("memory.search failed", "err", err)
+			deps.Logger.Error("memory_search failed", "err", err)
 			return backendUnavailable(), nil, nil
 		}
 
@@ -51,9 +51,7 @@ func registerSearch(server *mcp.Server, deps *Deps) {
 			}
 		}
 
-		return &mcp.CallToolResult{
-			StructuredContent: SearchResponse{Results: results},
-		}, nil, nil
+		return structuredResult(SearchResponse{Results: results}), nil, nil
 	})
 }
 

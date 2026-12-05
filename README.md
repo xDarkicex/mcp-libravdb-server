@@ -170,13 +170,13 @@ mcp-memory-libravdb tenant evict <k>   Unload tenant
 
 | Tool | Description |
 |------|-------------|
-| `memory.search` | Semantic search across collections |
-| `memory.add` | Add a memory record (auto-UUID) |
-| `memory.delete` | Delete by ID (single-ID only) |
-| `memory.recall` | Search + deontic gating enrichment |
-| `memory.graph` | Walk causal graph from any record |
-| `memory.predict` | Predict next relevant memories |
-| `memory.stats` | Node counts, kind/tier breakdowns |
+| `memory_search` | Semantic search across collections |
+| `memory_add` | Add a memory record (auto-UUID) |
+| `memory_delete` | Delete by ID (single-ID only) |
+| `memory_recall` | Search + deontic gating enrichment |
+| `memory_graph` | Walk causal graph from any record |
+| `memory_predict` | Predict next relevant memories |
+| `memory_stats` | Node counts, kind/tier breakdowns |
 
 ## Client Setup
 
@@ -222,7 +222,7 @@ Any MCP-compatible client — add a stdio server with command `mcp-memory-librav
 
 ## Automatic Change Logging
 
-Coding agents don't remember to call `memory.add` — so wire it to happen automatically. Claude Code supports `mcp_tool` hooks that fire after every file write.
+Coding agents don't remember to call `memory_add` — so wire it to happen automatically. Claude Code supports `mcp_tool` hooks that fire after every file write.
 
 Add this to your Claude Code settings (`~/.claude/settings.json` for global, or `.claude/settings.json` in any project):
 
@@ -236,7 +236,7 @@ Add this to your Claude Code settings (`~/.claude/settings.json` for global, or 
           {
             "type": "mcp_tool",
             "server": "libravdb-memory",
-            "tool": "memory.add",
+            "tool": "memory_add",
             "input": {
               "collection": "agent-changelog",
               "text": "${tool_name}: ${tool_input.file_path}",

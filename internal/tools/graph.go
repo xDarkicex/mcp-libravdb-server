@@ -14,7 +14,7 @@ type GraphArgs struct {
 
 func registerGraph(server *mcp.Server, deps *Deps) {
 	mcp.AddTool(server, &mcp.Tool{
-		Name:        "memory.graph",
+		Name:        "memory_graph",
 		Description: "Walk the causal graph from a memory record. Returns connected records with why (causal parent), how (procedural child), and hop (conceptual) edges. The daemon's TopoRegistry does the traversal.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in GraphArgs) (*mcp.CallToolResult, any, error) {
 		if !deps.BackendHealthy {
@@ -32,7 +32,7 @@ func registerGraph(server *mcp.Server, deps *Deps) {
 			MaxDepth: in.MaxDepth,
 		})
 		if err != nil {
-			deps.Logger.Error("memory.graph failed", "record_id", in.RecordID, "err", err)
+			deps.Logger.Error("memory_graph failed", "record_id", in.RecordID, "err", err)
 			return &mcp.CallToolResult{
 				IsError: true,
 				Content: []mcp.Content{
@@ -49,14 +49,12 @@ func registerGraph(server *mcp.Server, deps *Deps) {
 			}
 		}
 
-		return &mcp.CallToolResult{
-			StructuredContent: GraphResult{
-				RecordID:  in.RecordID,
-				WhyIDs:    resp.WhyIds,
-				HowIDs:    resp.HowIds,
-				HopTarget: resp.HopTargets,
-				Connected: connected,
-			},
-		}, nil, nil
+		return structuredResult(GraphResult{
+			RecordID:  in.RecordID,
+			WhyIDs:    resp.WhyIds,
+			HowIDs:    resp.HowIds,
+			HopTarget: resp.HopTargets,
+			Connected: connected,
+		}), nil, nil
 	})
 }

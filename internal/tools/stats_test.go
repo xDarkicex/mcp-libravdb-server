@@ -16,7 +16,7 @@ func TestStats_OK(t *testing.T) {
 	session := startServer(t, client)
 
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name: "memory.stats",
+		Name: "memory_stats",
 	})
 	require.NoError(t, err)
 	assert.False(t, result.IsError)
@@ -28,7 +28,7 @@ func TestStats_BackendError(t *testing.T) {
 	fake.Error = assert.AnError
 
 	session := startServer(t, client)
-	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: "memory.stats"})
+	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: "memory_stats"})
 	require.NoError(t, err)
 	assert.True(t, result.IsError)
 }
@@ -39,7 +39,7 @@ func TestStats_Degraded(t *testing.T) {
 
 	session := startServer(t, nil)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name: "memory.stats",
+		Name: "memory_stats",
 	})
 	require.NoError(t, err)
 	assert.True(t, result.IsError)

@@ -16,7 +16,7 @@ func NewMCP(logger *slog.Logger) *mcp.Server {
 
 	instructions := `All memory operations require a collection name.
 Use memory://collections to discover available collections.
-Use memory.search to find relevant memories before adding new ones.
+Use memory_search to find relevant memories before adding new ones.
 
 Cognitive kinds: identity, constraint, decision, fact, preference, episode.
 Tiers: hard (durable), soft (decayable), variant (alternative perspectives).`

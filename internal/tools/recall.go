@@ -17,7 +17,7 @@ type RecallArgs struct {
 
 func registerRecall(server *mcp.Server, deps *Deps) {
 	mcp.AddTool(server, &mcp.Tool{
-		Name:        "memory.recall",
+		Name:        "memory_recall",
 		Description: "Search memory with gating enrichment and optional cognitive kind filtering. Returns search results with deontic gating scores.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in RecallArgs) (*mcp.CallToolResult, any, error) {
 		if !deps.BackendHealthy {
@@ -35,13 +35,11 @@ func registerRecall(server *mcp.Server, deps *Deps) {
 
 		results, err := searchAndEnrich(ctx, deps.Client, in)
 		if err != nil {
-			deps.Logger.Error("memory.recall failed", "err", err)
+			deps.Logger.Error("memory_recall failed", "err", err)
 			return backendUnavailable(), nil, nil
 		}
 
-		return &mcp.CallToolResult{
-			StructuredContent: RecallResponse{Results: results},
-		}, nil, nil
+		return structuredResult(RecallResponse{Results: results}), nil, nil
 	})
 }
 

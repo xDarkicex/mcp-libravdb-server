@@ -168,7 +168,7 @@ func TestRuntime_EndToEnd(t *testing.T) {
 	defer func() { _ = session.Close() }()
 
 	result, err := session.CallTool(t.Context(), &mcp.CallToolParams{
-		Name: "memory.stats", Arguments: map[string]any{},
+		Name: "memory_stats", Arguments: map[string]any{},
 	})
 	if err != nil {
 		t.Fatalf("call tool: %v", err)

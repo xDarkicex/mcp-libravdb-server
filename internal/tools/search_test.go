@@ -22,7 +22,7 @@ func TestSearch_SingleCollection(t *testing.T) {
 	session := startServer(t, client)
 
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name: "memory.search",
+		Name: "memory_search",
 		Arguments: map[string]any{
 			"query":      "test query",
 			"collection": "test-collection",
@@ -45,7 +45,7 @@ func TestSearch_MultiCollection(t *testing.T) {
 	session := startServer(t, client)
 
 	_, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.search",
+		Name:      "memory_search",
 		Arguments: map[string]any{"query": "test", "collections": []any{"a", "b"}},
 	})
 	require.NoError(t, err)
@@ -58,7 +58,7 @@ func TestSearch_Degraded(t *testing.T) {
 	session := startServer(t, nil)
 
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.search",
+		Name:      "memory_search",
 		Arguments: map[string]any{"query": "test", "collection": "test"},
 	})
 	require.NoError(t, err)
@@ -72,7 +72,7 @@ func TestSearch_BackendError(t *testing.T) {
 
 	session := startServer(t, client)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name: "memory.search", Arguments: map[string]any{"query": "test", "collection": "test"},
+		Name: "memory_search", Arguments: map[string]any{"query": "test", "collection": "test"},
 	})
 	require.NoError(t, err)
 	assert.True(t, result.IsError)
@@ -85,7 +85,7 @@ func TestSearch_DefaultLimit(t *testing.T) {
 	session := startServer(t, client)
 
 	_, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.search",
+		Name:      "memory_search",
 		Arguments: map[string]any{"query": "test", "collection": "test"},
 	})
 	require.NoError(t, err)
@@ -98,7 +98,7 @@ func TestSearch_NegativeLimit(t *testing.T) {
 
 	session := startServer(t, client)
 	_, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.search",
+		Name:      "memory_search",
 		Arguments: map[string]any{"query": "test", "collection": "test", "limit": -10},
 	})
 	require.NoError(t, err)
@@ -111,7 +111,7 @@ func TestSearch_MissingCollection(t *testing.T) {
 
 	session := startServer(t, client)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.search",
+		Name:      "memory_search",
 		Arguments: map[string]any{"query": "test"},
 	})
 	require.NoError(t, err)

@@ -18,7 +18,7 @@ type AddArgs struct {
 
 func registerAdd(server *mcp.Server, deps *Deps) {
 	mcp.AddTool(server, &mcp.Tool{
-		Name:        "memory.add",
+		Name:        "memory_add",
 		Description: "Add a memory record to a collection. The daemon handles cognitive classification, deontic analysis, and embedding automatically.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in AddArgs) (*mcp.CallToolResult, any, error) {
 		if !deps.BackendHealthy {
@@ -54,12 +54,10 @@ func registerAdd(server *mcp.Server, deps *Deps) {
 			MetadataJson: metadataJSON,
 		})
 		if err != nil {
-			deps.Logger.Error("memory.add failed", "collection", in.Collection, "err", err)
+			deps.Logger.Error("memory_add failed", "collection", in.Collection, "err", err)
 			return backendUnavailable(), nil, nil
 		}
 
-		return &mcp.CallToolResult{
-			StructuredContent: AddResult{ID: id, Collection: in.Collection, OK: resp.Ok},
-		}, nil, nil
+		return structuredResult(AddResult{ID: id, Collection: in.Collection, OK: resp.Ok}), nil, nil
 	})
 }

@@ -17,7 +17,7 @@ func TestAdd_Insert(t *testing.T) {
 	session := startServer(t, client)
 
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name: "memory.add",
+		Name: "memory_add",
 		Arguments: map[string]any{
 			"collection": "test-collection",
 			"text":       "memory content",
@@ -38,7 +38,7 @@ func TestAdd_ExplicitID(t *testing.T) {
 	session := startServer(t, client)
 
 	_, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name: "memory.add",
+		Name: "memory_add",
 		Arguments: map[string]any{
 			"collection": "test",
 			"text":       "content",
@@ -56,7 +56,7 @@ func TestAdd_BackendError(t *testing.T) {
 
 	session := startServer(t, client)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name: "memory.add", Arguments: map[string]any{"collection": "test", "text": "content"},
+		Name: "memory_add", Arguments: map[string]any{"collection": "test", "text": "content"},
 	})
 	require.NoError(t, err)
 	assert.True(t, result.IsError)
@@ -68,7 +68,7 @@ func TestAdd_Degraded(t *testing.T) {
 
 	session := startServer(t, nil)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.add",
+		Name:      "memory_add",
 		Arguments: map[string]any{"collection": "test", "text": "content"},
 	})
 	require.NoError(t, err)

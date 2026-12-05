@@ -17,7 +17,7 @@ func TestDelete_OK(t *testing.T) {
 	session := startServer(t, client)
 
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name: "memory.delete",
+		Name: "memory_delete",
 		Arguments: map[string]any{
 			"collection": "test",
 			"id":         "id-to-delete",
@@ -36,7 +36,7 @@ func TestDelete_BackendError(t *testing.T) {
 
 	session := startServer(t, client)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name: "memory.delete", Arguments: map[string]any{"collection": "test", "id": "any"},
+		Name: "memory_delete", Arguments: map[string]any{"collection": "test", "id": "any"},
 	})
 	require.NoError(t, err)
 	assert.True(t, result.IsError)
@@ -48,7 +48,7 @@ func TestDelete_Degraded(t *testing.T) {
 
 	session := startServer(t, nil)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.delete",
+		Name:      "memory_delete",
 		Arguments: map[string]any{"collection": "test", "id": "any"},
 	})
 	require.NoError(t, err)

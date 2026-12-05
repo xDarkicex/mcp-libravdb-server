@@ -1,6 +1,10 @@
 package tools
 
-import "github.com/modelcontextprotocol/go-sdk/mcp"
+import (
+	"encoding/json"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
 
 func backendUnavailable() *mcp.CallToolResult {
 	return &mcp.CallToolResult{
@@ -20,8 +24,15 @@ func collectionRequired() *mcp.CallToolResult {
 	}
 }
 
-// All output types are passed directly to CallToolResult.StructuredContent.
-// The MCP SDK handles serialization — we never call json.Marshal on the hot path.
+// structuredResult returns both StructuredContent and a serialized JSON TextContent block
+// per the MCP spec so clients that read Content (e.g. Antigravity) receive the payload too.
+func structuredResult(v any) *mcp.CallToolResult {
+	res := &mcp.CallToolResult{StructuredContent: v}
+	if raw, err := json.Marshal(v); err == nil {
+		res.Content = []mcp.Content{&mcp.TextContent{Text: string(raw)}}
+	}
+	return res
+}
 
 type SearchResponse struct {
 	Results []SearchResult `json:"results"`

@@ -14,7 +14,7 @@ type DeleteArgs struct {
 
 func registerDelete(server *mcp.Server, deps *Deps) {
 	mcp.AddTool(server, &mcp.Tool{
-		Name:        "memory.delete",
+		Name:        "memory_delete",
 		Description: "Delete a single memory record by ID. Single-ID deletion only.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in DeleteArgs) (*mcp.CallToolResult, any, error) {
 		if !deps.BackendHealthy {
@@ -29,7 +29,7 @@ func registerDelete(server *mcp.Server, deps *Deps) {
 			Id:         in.ID,
 		})
 		if err != nil {
-			deps.Logger.Error("memory.delete failed", "collection", in.Collection, "id", in.ID, "err", err)
+			deps.Logger.Error("memory_delete failed", "collection", in.Collection, "id", in.ID, "err", err)
 			return &mcp.CallToolResult{
 				IsError: true,
 				Content: []mcp.Content{
@@ -38,8 +38,6 @@ func registerDelete(server *mcp.Server, deps *Deps) {
 			}, nil, nil
 		}
 
-		return &mcp.CallToolResult{
-			StructuredContent: DeleteResult{ID: in.ID, Collection: in.Collection, OK: resp.Ok},
-		}, nil, nil
+		return structuredResult(DeleteResult{ID: in.ID, Collection: in.Collection, OK: resp.Ok}), nil, nil
 	})
 }

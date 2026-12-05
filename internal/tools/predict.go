@@ -16,7 +16,7 @@ type PredictArgs struct {
 
 func registerPredict(server *mcp.Server, deps *Deps) {
 	mcp.AddTool(server, &mcp.Tool{
-		Name:        "memory.predict",
+		Name:        "memory_predict",
 		Description: "Find memories likely relevant next. Searches for state nodes matching the query, then delegates graph traversal to the daemon's ExpandSummary for each match.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, in PredictArgs) (*mcp.CallToolResult, any, error) {
 		if !deps.BackendHealthy {
@@ -37,7 +37,7 @@ func registerPredict(server *mcp.Server, deps *Deps) {
 
 		predictions, err := collectPredictions(ctx, deps.Client, in)
 		if err != nil {
-			deps.Logger.Error("memory.predict failed", "err", err)
+			deps.Logger.Error("memory_predict failed", "err", err)
 			return backendUnavailable(), nil, nil
 		}
 		if len(predictions) == 0 {
@@ -49,9 +49,7 @@ func registerPredict(server *mcp.Server, deps *Deps) {
 			}, nil, nil
 		}
 
-		return &mcp.CallToolResult{
-			StructuredContent: PredictResult{Query: in.Query, Predictions: predictions},
-		}, nil, nil
+		return structuredResult(PredictResult{Query: in.Query, Predictions: predictions}), nil, nil
 	})
 }
 

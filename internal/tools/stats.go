@@ -9,7 +9,7 @@ import (
 
 func registerStats(server *mcp.Server, deps *Deps) {
 	mcp.AddTool(server, &mcp.Tool{
-		Name:        "memory.stats",
+		Name:        "memory_stats",
 		Description: "Get memory system statistics: total nodes, counts by cognitive kind and tier, daemon status, and embedding profile.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, _ any,
 	) (*mcp.CallToolResult, any, error) {
@@ -22,7 +22,7 @@ func registerStats(server *mcp.Server, deps *Deps) {
 
 		metrics, err := deps.Client.CognitiveMetrics(ctx, &ipcv1.CognitiveMetricsRequest{})
 		if err != nil {
-			deps.Logger.Error("memory.stats metrics failed", "err", err)
+			deps.Logger.Error("memory_stats metrics failed", "err", err)
 			return backendUnavailable(), nil, nil
 		}
 
@@ -51,11 +51,9 @@ func registerStats(server *mcp.Server, deps *Deps) {
 				EmbeddingProfile: status.EmbeddingProfile,
 			}
 		} else {
-			deps.Logger.Warn("memory.stats status failed, using metrics only", "err", err)
+			deps.Logger.Warn("memory_stats status failed, using metrics only", "err", err)
 		}
 
-		return &mcp.CallToolResult{
-			StructuredContent: result,
-		}, nil, nil
+		return structuredResult(result), nil, nil
 	})
 }

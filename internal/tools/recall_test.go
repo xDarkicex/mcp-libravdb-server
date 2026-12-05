@@ -22,7 +22,7 @@ func TestRecall_WithGating(t *testing.T) {
 	session := startServer(t, client)
 
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.recall",
+		Name:      "memory_recall",
 		Arguments: map[string]any{"query": "test query", "collection": "test"},
 	})
 	require.NoError(t, err)
@@ -41,7 +41,7 @@ func TestRecall_KindFilter(t *testing.T) {
 	session := startServer(t, client)
 
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.recall",
+		Name:      "memory_recall",
 		Arguments: map[string]any{"query": "test", "collection": "test", "kind": "decision"},
 	})
 	require.NoError(t, err)
@@ -55,7 +55,7 @@ func TestRecall_BackendError(t *testing.T) {
 
 	session := startServer(t, client)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name: "memory.recall", Arguments: map[string]any{"query": "test", "collection": "test"},
+		Name: "memory_recall", Arguments: map[string]any{"query": "test", "collection": "test"},
 	})
 	require.NoError(t, err)
 	assert.True(t, result.IsError)
@@ -85,7 +85,7 @@ func TestRecall_Degraded(t *testing.T) {
 
 	session := startServer(t, nil)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.recall",
+		Name:      "memory_recall",
 		Arguments: map[string]any{"query": "test", "collection": "test"},
 	})
 	require.NoError(t, err)
@@ -98,7 +98,7 @@ func TestRecall_NegativeLimit(t *testing.T) {
 
 	session := startServer(t, client)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.recall",
+		Name:      "memory_recall",
 		Arguments: map[string]any{"query": "test", "collection": "test", "limit": -5},
 	})
 	require.NoError(t, err)
@@ -112,7 +112,7 @@ func TestRecall_MissingCollection(t *testing.T) {
 
 	session := startServer(t, client)
 	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "memory.recall",
+		Name:      "memory_recall",
 		Arguments: map[string]any{"query": "test", "collection": ""},
 	})
 	require.NoError(t, err)

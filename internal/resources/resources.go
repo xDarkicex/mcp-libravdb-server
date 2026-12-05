@@ -46,7 +46,7 @@ func RegisterAll(server *mcp.Server) {
 				Contents: []*mcp.ResourceContents{{
 					URI:      uri,
 					MIMEType: "application/json",
-					Text:     `{"status":"see memory.stats tool for live daemon status"}`,
+					Text:     `{"status":"see memory_stats tool for live daemon status"}`,
 				}},
 			}, nil
 		default:
